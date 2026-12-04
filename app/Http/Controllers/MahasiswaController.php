@@ -8,13 +8,43 @@ use Illuminate\Validation\Rule;
 
 class MahasiswaController extends Controller
 {
-    // Menampilkan data mahasiswa
-    public function index()
+    // Menampilkan, mencari, dan memfilter data mahasiswa
+    public function index(Request $request)
     {
-        $mahasiswas = Mahasiswa::orderBy('nama', 'asc')
-            ->paginate(10);
+        $search = trim($request->input('search', ''));
+        $prodiFilter = trim($request->input('prodi', ''));
 
-        return view('mahasiswa.index', compact('mahasiswas'));
+        // Mengambil daftar program studi yang tersedia
+        $prodiOptions = Mahasiswa::query()
+            ->whereNotNull('prodi')
+            ->where('prodi', '<>', '')
+            ->select('prodi')
+            ->distinct()
+            ->orderBy('prodi')
+            ->pluck('prodi');
+
+        // Pencarian dan filter data mahasiswa
+        $mahasiswas = Mahasiswa::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('nim', 'like', "%{$search}%")
+                        ->orWhere('nama', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            })
+            ->when($prodiFilter !== '', function ($query) use ($prodiFilter) {
+                $query->where('prodi', $prodiFilter);
+            })
+            ->orderBy('nama', 'asc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('mahasiswa.index', compact(
+            'mahasiswas',
+            'prodiOptions',
+            'search',
+            'prodiFilter'
+        ));
     }
 
     // Menampilkan formulir tambah
