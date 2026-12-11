@@ -26,3 +26,6 @@ program studi secara terstruktur.
 - Composer
 - Node.js dan NPM
 - Git
+
+## Link Drive Laporan
+https://drive.google.com/drive/folders/1Oa6aFxTX3Y4S0n4RZn32xgYIj0pkzvym?usp=sharing
