@@ -1,24 +1,42 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Models\Prodi;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class ProdiController extends Controller
 {
-    public function index()
+    // Menampilkan dan mencari data program studi
+    public function index(Request $request)
     {
-        $prodis = Prodi::orderBy('nama', 'asc')->paginate(10);
+        $search = trim($request->input('search', ''));
 
-        return view('prodi.index', compact('prodis'));
+        $prodis = Prodi::query()
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($subQuery) use ($search) {
+                    $subQuery->where('kode', 'like', "%{$search}%")
+                        ->orWhere('nama', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('nama', 'asc')
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('prodi.index', compact(
+            'prodis',
+            'search'
+        ));
     }
 
+    // Menampilkan formulir tambah
     public function create()
     {
         return view('prodi.create');
     }
 
+    // Menyimpan data program studi
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -32,6 +50,7 @@ class ProdiController extends Controller
             ->with('success', 'Program studi berhasil ditambahkan.');
     }
 
+    // Menampilkan detail program studi
     public function show(string $id)
     {
         $prodi = Prodi::findOrFail($id);
@@ -39,6 +58,7 @@ class ProdiController extends Controller
         return view('prodi.show', compact('prodi'));
     }
 
+    // Menampilkan formulir edit
     public function edit(string $id)
     {
         $prodi = Prodi::findOrFail($id);
@@ -46,6 +66,7 @@ class ProdiController extends Controller
         return view('prodi.edit', compact('prodi'));
     }
 
+    // Memperbarui data program studi
     public function update(Request $request, string $id)
     {
         $prodi = Prodi::findOrFail($id);
@@ -66,6 +87,7 @@ class ProdiController extends Controller
             ->with('success', 'Program studi berhasil diperbarui.');
     }
 
+    // Menghapus data program studi
     public function destroy(string $id)
     {
         $prodi = Prodi::findOrFail($id);
